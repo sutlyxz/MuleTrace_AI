@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f5f1">
+  <meta name="description" content="MuleTrace AI investigation prototype">
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <title>MuleTrace AI | Investigation Workspace</title>
+
+  <script>
+    (async function () {
+      try {
+        const res = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          headers: { "Accept": "application/json" }
+        });
+        if (!res.ok) {
+          window.location.replace("login.html");
+          return;
+        }
+        const data = await res.json();
+        if (!data || data.status !== "success" || !data.user) {
+          window.location.replace("login.html");
+          return;
+        }
+        if (data.user.role === "admin") {
+          window.location.replace("admin.html");
+          return;
+        }
+        if (data.user.role !== "user") {
+          window.location.replace("login.html");
+          return;
+        }
+      } catch (e) {
+        window.location.replace("login.html");
+      }
+    })();
+
+    async function handleLogout() {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin"
+        });
+      } catch (e) {}
+      window.location.replace("login.html");
+    }
+  </script>
+  <style>
+    #logoutBtn.btn-logout {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      background: #ffffff !important;
+      color: #745b3e !important;
+      border: 1px solid #ded9d1 !important;
+      padding: 8px 14px !important;
+      border-radius: 9px !important;
+      font-family: inherit !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.15s ease-in-out !important;
+      white-space: nowrap !important;
+      flex: 0 0 auto !important;
+      box-shadow: 0 1px 3px rgba(70, 50, 30, 0.05) !important;
+      height: 40px !important;
+      box-sizing: border-box !important;
+    }
+    #logoutBtn.btn-logout:hover {
+      background: #fdfaf6 !important;
+      border-color: #c9ad87 !important;
+      color: #553e24 !important;
+      box-shadow: 0 3px 8px rgba(116, 91, 62, 0.12) !important;
+      transform: translateY(-1px);
+    }
+    #logoutBtn.btn-logout:active {
+      transform: translateY(0);
+      background: #f5ede2 !important;
+    }
+    #logoutBtn.btn-logout:focus-visible {
+      outline: 2px solid #9c7951 !important;
+      outline-offset: 2px !important;
+    }
+    #logoutBtn .logout-icon {
+      stroke: currentColor !important;
+      flex-shrink: 0 !important;
+      transition: transform 0.15s ease !important;
+    }
+    #logoutBtn:hover .logout-icon {
+      transform: translateX(2px) !important;
+    }
+    @media (max-width: 720px) {
+      #logoutBtn.btn-logout {
+        padding: 6px 10px !important;
+        font-size: 12px !important;
+        height: 36px !important;
+      }
+    }
+    /* Sidebar Brand Icon proportional fit with 2-line text */
+    .sidebar .brand {
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      padding: 4px 6px !important;
+      line-height: 1 !important;
+    }
+    .sidebar .brand-mark {
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
+      min-height: 36px !important;
+      display: grid !important;
+      place-items: center !important;
+      background: #e9dfd0 !important;
+      color: #745b3e !important;
+      border-radius: 9px !important;
+      font-size: 19px !important;
+      font-weight: 800 !important;
+      flex-shrink: 0 !important;
+      line-height: 1 !important;
+      user-select: none !important;
+      box-sizing: border-box !important;
+    }
+    .sidebar .brand-text {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      gap: 2px !important;
+      min-width: 0 !important;
+      height: 36px !important;
+      box-sizing: border-box !important;
+    }
+    .sidebar .brand-name {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: baseline !important;
+      gap: 4px !important;
+      white-space: nowrap !important;
+      font-size: 18.5px !important;
+      font-weight: 750 !important;
+      line-height: 1.15 !important;
+      color: #25251f !important;
+    }
+    .sidebar .brand-name b {
+      display: inline-block !important;
+      color: #9c7951 !important;
+      font-weight: 800 !important;
+    }
+    .sidebar .brand-text small,
+    .sidebar .brand small {
+      display: block !important;
+      margin-top: 0 !important;
+      font-size: 8px !important;
+      letter-spacing: 1.1px !important;
+      color: #777870 !important;
+      font-weight: 700 !important;
+      line-height: 1.1 !important;
+      text-transform: uppercase !important;
+      white-space: nowrap !important;
+    }
+    @media (max-width: 720px) {
+      .sidebar .brand-mark {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
+        font-size: 17px !important;
+        border-radius: 8px !important;
+      }
+      .sidebar .brand-text {
+        height: auto !important;
+      }
+    }
+  </style>
+
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/case-manager.css">
+
+
+  <script src="assets/js/data.js" defer></script>
+  <script src="assets/js/config.js" defer></script>
+  <script src="assets/js/i18n.js" defer></script>
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+  <script src="assets/js/case-manager.js" defer></script>
+  <script src="assets/js/simulation.js" defer></script>
+</head>
+
+<body>
+  <div class="shell">
+
+    <!-- เมนูด้านซ้าย -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; font-size: 19px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: #e9dfd0; color: #745b3e; font-weight: 800; user-select: none;">M</span>
+        <span class="brand-text" style="display: flex; flex-direction: column; justify-content: center; height: 36px; gap: 2px;">
+          <span class="brand-name" style="display: inline-flex; align-items: baseline; white-space: nowrap; font-size: 18.5px; font-weight: 750; line-height: 1.15; color: #25251f;">MuleTrace <b style="color: #9c7951; margin-left: 4px; font-weight: 800; display: inline-block;">AI</b></span>
+          <small style="display: block; margin-top: 0; font-size: 8px; letter-spacing: 1.1px; color: #777870; font-weight: 700; line-height: 1.1; text-transform: uppercase; white-space: nowrap;">INVESTIGATION INTELLIGENCE</small>
+        </span>
+      </div>
+
+      <p class="nav-label">WORKSPACE</p>
+
+      <nav aria-label="หน้าหลัก">
+        <button class="nav-item active" data-page="overview">
+          ▦ <span>Overview</span>
+        </button>
+        <button class="nav-item" data-page="cases">
+          ▤ <span>Case Queue</span>
+        </button>
+        <button class="nav-item" data-page="trail">
+          ◎ <span>Money Trail</span>
+        </button>
+        <button class="nav-item" data-page="investigation">
+          ◇ <span>Investigation</span>
+        </button>
+        <button class="nav-item" data-page="report">
+          ▣ <span>Outcome & Report</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="status-dot"></span>
+        System active
+        <small>
+          Financial Investigation · AWS Cloud Connected
+        </small>
+      </div>
+    </aside>
+
+    <div class="main-area">
+
+      <!-- แถบด้านบน -->
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">
+            FINANCIAL INVESTIGATION / COMMAND CENTER
+          </span>
+          <h1 id="pageTitle">Overview</h1>
+        </div>
+
+        <div class="language-switch" role="group" aria-label="Choose language">
+          <button type="button" data-lang="th" class="active">
+            TH
+          </button>
+          <button type="button" data-lang="en">
+            EN
+          </button>
+        </div>
+
+        <div class="header-actions">
+          <span class="mode-badge">● LIVE SYSTEM</span>
+
+          <label class="case-select-label" for="caseSelect">
+            CASE
+          </label>
+
+          <select id="caseSelect" aria-label="เลือกเคส"></select>
+
+          <button type="button" id="logoutBtn" class="btn-logout" aria-label="ออกจากระบบ" title="ออกจากระบบ" onclick="handleLogout()">
+            <svg class="logout-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span class="logout-label">ออกจากระบบ</span>
+          </button>
+        </div>
+      </header>
+
+      <main>
+
+        <!-- หน้าที่ 1: Overview -->
+        <section class="page active" id="page-overview">
+
+          <div class="intro">
+            <div>
+              <p class="eyebrow">MULETRACE AI</p>
+              <h2>
+                Trace the Money.<br>
+                Connect the Evidence.
+              </h2>
+              <p>
+                เปลี่ยน Fraud Alert ให้เป็นเส้นทางการสืบสวน
+                ที่ตรวจสอบหลักฐานย้อนกลับได้
+              </p>
+            </div>
+
+            <div class="intro-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <button class="btn primary" data-go="investigation">
+                เริ่มสืบสวน ↗
+              </button>
+              <button type="button" id="btnSimulate" class="btn btn-simulate">
+                <span class="sim-icon">⚡</span>
+                <span class="sim-text">จำลองธุรกรรม</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="simFeedback" class="sim-feedback-toast" hidden></div>
+
+          <div class="metrics" id="metrics"></div>
+
+          <div class="two-col">
+            <section class="panel">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">ALERT MANAGEMENT</p>
+                  <h3>Case Queue</h3>
+                </div>
+                <button class="text-btn" data-go="cases">
+                  ดูทั้งหมด →
+                </button>
+              </div>
+
+              <div id="overviewCases"></div>
+            </section>
+
+            <section class="panel">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">NETWORK SNAPSHOT</p>
+                  <h3>Current Case</h3>
+                </div>
+
+                <span class="soft-pill" id="overviewRisk">—</span>
+              </div>
+
+              <div class="snapshot" id="snapshot"></div>
+
+              <button class="btn subtle full" data-go="trail">
+                เปิด Money Trail →
+              </button>
+            </section>
+          </div>
+        </section>
+
+        <!-- หน้าที่ 2: Case Queue -->
+        <section class="page" id="page-cases" hidden>
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">FRAUD ALERTS</p>
+              <h2>Investigation Queue</h2>
+            </div>
+
+            <span class="soft-pill">
+              จัดลำดับเพื่อให้เจ้าหน้าที่ตรวจต่อ
+            </span>
+          </div>
+
+          <div class="panel">
+            <div id="allCases"></div>
+          </div>
+        </section>
+
+        <!-- หน้าที่ 3: Money Trail -->
+        <section class="page" id="page-trail" hidden>
+
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">TRANSACTION INTELLIGENCE</p>
+              <h2>Multi-Hop Money Trail</h2>
+            </div>
+
+            <span class="soft-pill">
+              คลิกบัญชีหรือเส้นธุรกรรม
+            </span>
+          </div>
+
+          <div class="panel">
+            <div class="controls">
+              <label>
+                Network depth
+                <select id="hopSelect">
+                  <option value="1">1 hop</option>
+                  <option value="2">2 hops</option>
+                  <option value="3" selected>3 hops</option>
+                </select>
+              </label>
+
+              <button id="resetReplay" class="btn subtle">
+                แสดงทั้งหมด
+              </button>
+            </div>
+
+            <div class="graph-container">
+              <svg id="moneyGraph" viewBox="0 0 850 460" role="img" aria-label="กราฟเครือข่ายธุรกรรม">
+              </svg>
+            </div>
+
+            <div class="legend">
+              <span><i class="dot target"></i>บัญชีเป้าหมาย</span>
+              <span><i class="dot flagged"></i>บัญชีที่ถูก Flag</span>
+              <span><i class="dot watch"></i>บัญชี Watch</span>
+              <span><i class="dot normal"></i>บัญชีอื่น</span>
+            </div>
+          </div>
+
+          <div class="two-col">
+
+            <section class="panel">
+              <div class="section-head">
+                <h3>Time Replay</h3>
+                <span class="soft-pill" id="replayCount">—</span>
+              </div>
+
+              <label for="replayRange" class="field-label">
+                เลื่อนเพื่อแสดงธุรกรรมตามลำดับเวลา
+              </label>
+
+              <input type="range" min="0" max="10" value="10" id="replayRange">
+
+              <p class="helper" id="replayTime"></p>
+            </section>
+
+            <section class="panel">
+              <div class="section-head">
+                <h3>Selected Transaction</h3>
+                <span class="soft-pill" id="selectedTxTag">—</span>
+              </div>
+
+              <div id="transactionDetail"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="section-head">
+              <h3>Transaction Records</h3>
+              <span class="helper">
+                เลือกแถวเพื่อเน้นเส้นทาง
+              </span>
+            </div>
+
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>From → To</th>
+                    <th>Amount</th>
+                    <th>Date / Time</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- หน้าที่ 4: Investigation Workspace -->
+        <section class="page" id="page-investigation" hidden>
+
+          <!-- A. Case Header -->
+          <div class="panel inv-case-header-panel">
+            <div class="inv-case-header-top">
+              <div>
+                <span class="eyebrow">AI INVESTIGATION WORKSPACE</span>
+                <h2 id="investigationHeading">Case Investigation</h2>
+              </div>
+              <div class="inv-header-badges">
+                <div class="score-badge-group">
+                  <span class="badge-label">Alert Priority</span>
+                  <span class="soft-pill" id="priorityLabel">—</span>
+                </div>
+                <div class="score-badge-group">
+                  <span class="badge-label">Investigation Assessment</span>
+                  <span class="soft-pill" id="invAiAssessmentBadge">AWAITING AI</span>
+                </div>
+                <div class="investigation-quick-nav">
+                  <button class="btn btn-inv-action subtle" data-go="trail" title="Money Trail">
+                    <span class="btn-inv-icon">◎</span>
+                    <span>เส้นทางเงิน</span>
+                  </button>
+                  <button class="btn btn-inv-action subtle" data-go="report" title="Outcome & Report">
+                    <span class="btn-inv-icon">▣</span>
+                    <span>Outcome & Report</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Case Metadata Strip -->
+            <div class="inv-case-metadata-strip" id="invCaseMetaStrip">
+              <div class="meta-item">
+                <span class="meta-label">Source Account</span>
+                <strong class="meta-val" id="invMetaSource">—</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Destination Account</span>
+                <strong class="meta-val" id="invMetaTarget">—</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Alert Amount</span>
+                <strong class="meta-val amount" id="invMetaAmount">—</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Alert Date / Time</span>
+                <strong class="meta-val" id="invMetaTime">—</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Case Status</span>
+                <strong class="meta-val" id="invMetaStatus"><span class="status-tag new">NEW</span></strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- B. AI Agent Control Panel -->
+          <section class="panel inv-agent-control-panel">
+            <div class="inv-agent-control-header">
+              <div class="inv-agent-title-box">
+                <div class="ai-sparkle-icon">✧</div>
+                <div>
+                  <h3>Autonomous Bedrock Agent</h3>
+                  <p class="helper">Officer-initiated Converse Tool Use agent · Dynamically investigates suspect network and verifies evidence</p>
+                </div>
+              </div>
+              <div class="inv-agent-actions">
+                <button class="btn primary btn-run-ai" id="runAi" type="button">
+                  <span class="btn-icon">▶</span>
+                  <span class="btn-text">Run AI Investigation</span>
+                </button>
+                <button class="btn subtle btn-view-outcome" id="btnGoOutcome" data-go="report" type="button">
+                  <span>View Outcome & Report →</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="inv-agent-status-bar" id="invAgentStatusBar">
+              <div class="status-spinner-box" id="invAgentSpinner" hidden>
+                <span class="spinner-ring"></span>
+              </div>
+              <p id="agentProgress" class="helper" role="status">Ready to investigate. Click "Run AI Investigation" to start Bedrock autonomous tool execution.</p>
+            </div>
+          </section>
+
+          <!-- C & D. Two Columns: Preliminary Findings & AI Activity -->
+          <div class="two-col inv-workspace-grid">
+            <!-- Left: Preliminary Findings -->
+            <section class="panel inv-preliminary-findings-panel">
+              <div class="section-head">
+                <div>
+                  <h3>Preliminary Findings</h3>
+                  <small class="helper-sub">Executive synthesis for banking officers</small>
+                </div>
+                <span class="soft-pill" id="agentFindingBadge">AWAITING AI</span>
+              </div>
+              <div id="invOfficerFindings" class="officer-findings-box">
+                <div class="inv-empty-state" id="invFindingsEmpty">
+                  <p class="empty-title">ยังไม่ได้เริ่มการสืบสวนด้วย AI</p>
+                  <p class="empty-sub">กดปุ่ม <strong>Run AI Investigation</strong> ด้านบนเพื่อให้ Amazon Bedrock ตรวจสอบรายการเดินบัญชี ประเมินความเสี่ยง และติดตามเส้นทางการเงินจริง</p>
+                </div>
+                <div id="invFindingsContent" class="findings-rendered" hidden></div>
+              </div>
+
+              <!-- Rule-based baseline alert summary -->
+              <details class="inv-baseline-details">
+                <summary>Rule-Based Detection Baseline</summary>
+                <div id="caseSummary" class="inv-baseline-summary"></div>
+                <p class="disclaimer">
+                  Alert Priority Score เป็นคะแนนจัดลำดับคิวการตรวจสอบของระบบกฎ ไม่ใช่ข้อสรุปทางกฎหมายหรือการตัดสินความผิด
+                </p>
+              </details>
+            </section>
+
+            <!-- Right: AI Investigation Activity -->
+            <section class="panel inv-activity-panel">
+              <div class="section-head">
+                <div>
+                  <h3>AI Investigation Activity</h3>
+                  <small class="helper-sub">Real Bedrock Converse Tool Executions</small>
+                </div>
+                <span class="soft-pill" id="agentActivityBadge">AWAITING AI</span>
+              </div>
+
+              <div id="invToolListContainer">
+                <div class="inv-empty-tools" id="invToolsEmpty">
+                  <p class="empty-title">รอการเรียกใช้งานเครื่องมือ</p>
+                  <p class="empty-sub">เมื่อเริ่มการตรวจสอบ เครื่องมือที่ Bedrock AI เลือกใช้ตามบริบทของเคสจะแสดงที่นี่แบบไดนามิก</p>
+                </div>
+                <ol class="steps inv-real-steps" id="toolSteps"></ol>
+              </div>
+
+              <!-- Judge's Tool Trace Collapsible -->
+              <details class="judge-trace-details" id="judgeTraceDetails">
+                <summary class="judge-trace-summary">
+                  <span>🛠 Agent Tool Trace (Hackathon Judge Telemetry)</span>
+                  <span class="pill-mini">Nova Micro Converse</span>
+                </summary>
+                <div class="judge-trace-body">
+                  <div class="trace-meta-row" id="traceMetaRow">
+                    <span>Model: <code id="traceModelId">amazon.nova-micro-v1:0</code></span>
+                    <span>Turns: <code id="traceTurnsCount">—</code></span>
+                    <span>Executed Tools: <code id="traceToolsCount">—</code></span>
+                  </div>
+                  <div id="agentTrace" class="mt-agent-trace" hidden></div>
+                </div>
+              </details>
+            </section>
+          </div>
+
+          <!-- Recommended Next Accounts -->
+          <section class="panel inv-recommended-panel">
+            <div class="section-head">
+              <div>
+                <h3>Recommended Next Accounts to Inspect</h3>
+                <p class="helper">บัญชีในเครือข่ายที่ควรตรวจสอบลำดับถัดไปตามความสำคัญ</p>
+              </div>
+              <button class="text-btn" data-go="trail">
+                ดูกราฟ Money Trail →
+              </button>
+            </div>
+            <div id="recommendedAccounts" class="chips"></div>
+          </section>
+        </section>
+
+        <!-- หน้าที่ 5: Outcome & Report (2x2 Dashboard) -->
+        <section class="page" id="page-report" hidden>
+
+          <div class="section-head outcome-page-head">
+            <div>
+              <p class="eyebrow">EXPLAINABLE INVESTIGATION</p>
+              <h2>Outcome & Report</h2>
+              <p class="outcome-subtitle">สรุปผลการสืบสวนทางการเงิน 4 มิติ และรายงานข้อเสนอแนะสำหรับเจ้าหน้าที่</p>
+            </div>
+
+            <button class="btn primary btn-download-report" id="downloadReport">
+              ↓ ดาวน์โหลดรายงานทางการ
+            </button>
+          </div>
+
+          <!-- 2x2 Outcome Dashboard -->
+          <div class="outcome-dashboard-2x2">
+            <!-- Card 1: Money Flow Visualization -->
+            <section class="panel outcome-card outcome-card-flow">
+              <div class="outcome-card-header">
+                <div class="card-title-group">
+                  <span class="card-icon">◎</span>
+                  <div>
+                    <h3>Money Flow Visualization</h3>
+                    <small class="helper-sub">เส้นทางเงินและบัญชีที่เกี่ยวข้องจริง</small>
+                  </div>
+                </div>
+                <span class="soft-pill" id="outcomeFlowBadge">CASE FLOW</span>
+              </div>
+
+              <div class="outcome-card-body">
+                <div id="outcomeFlowPreview" class="flow-preview-container">
+                  <!-- Dynamic SVG/flow nodes populated by JS -->
+                </div>
+                <div class="flow-metrics-row" id="outcomeFlowMetrics">
+                  <!-- Flow stats -->
+                </div>
+              </div>
+
+              <div class="outcome-card-footer">
+                <button class="btn subtle btn-view-full-trail" data-go="trail" id="btnOutcomeViewTrail">
+                  <span>◎ View Full Money Trail →</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Card 2: Evidence Chain -->
+            <section class="panel outcome-card outcome-card-evidence">
+              <div class="outcome-card-header">
+                <div class="card-title-group">
+                  <span class="card-icon">▣</span>
+                  <div>
+                    <h3>Evidence Chain</h3>
+                    <small class="helper-sub">สัญญาณหลักฐานและสถานะการตรวจสอบ</small>
+                  </div>
+                </div>
+                <span class="soft-pill" id="outcomeEvidenceBadge">— SIGNALS</span>
+              </div>
+
+              <div class="outcome-card-body">
+                <div id="outcomeEvidenceList" class="outcome-evidence-list">
+                  <!-- Populated dynamically with verified / requires-verification badges -->
+                </div>
+              </div>
+
+              <div class="outcome-card-footer">
+                <span class="evidence-legend-note">
+                  <span class="dot-legend verified"></span> ยืนยันในระบบ
+                  <span class="dot-legend unverified"></span> ต้องตรวจสอบเพิ่ม
+                </span>
+              </div>
+            </section>
+
+            <!-- Card 3: AI Investigation Summary -->
+            <section class="panel outcome-card outcome-card-summary">
+              <div class="outcome-card-header">
+                <div class="card-title-group">
+                  <span class="card-icon">✧</span>
+                  <div>
+                    <h3>AI Investigation Summary</h3>
+                    <small class="helper-sub">Amazon Bedrock Autonomous Agent Synthesis</small>
+                  </div>
+                </div>
+                <span class="soft-pill" id="outcomeSummaryBadge">AWAITING AI</span>
+              </div>
+
+              <div class="outcome-card-body">
+                <div id="outcomeAiSummaryBox" class="ai-summary-box">
+                  <div class="inv-empty-state" id="outcomeAiEmpty">
+                    <p class="empty-title">ยังไม่ได้เริ่มการสืบสวนด้วย AI</p>
+                    <p class="empty-sub">กรุณากดเริ่มการสืบสวนด้วย AI เพื่อให้ Bedrock Agent สรุปผลการตรวจสอบ</p>
+                    <button class="btn primary btn-sm" data-go="investigation">ไปยังหน้า Investigation →</button>
+                  </div>
+                  <div id="outcomeAiSummaryText" class="ai-summary-text" hidden></div>
+                  <p id="outcomeAiSummary" hidden></p>
+                </div>
+              </div>
+
+              <div class="outcome-card-footer">
+                <span class="ai-disclaimer-note">
+                  🛡️ Human Review Required · Bedrock Nova Micro Agent
+                </span>
+              </div>
+            </section>
+
+            <!-- Card 4: Investigation Report -->
+            <section class="panel outcome-card outcome-card-report">
+              <div class="outcome-card-header">
+                <div class="card-title-group">
+                  <span class="card-icon">▤</span>
+                  <div>
+                    <h3>Investigation Report</h3>
+                    <small class="helper-sub">รายงานสรุปข้อค้นพบและข้อเสนอแนะ</small>
+                  </div>
+                </div>
+                <span class="soft-pill" id="outcomeReportBadge">OFFICIAL</span>
+              </div>
+
+              <div class="outcome-card-body">
+                <div class="report-meta-grid" id="outcomeReportMetaGrid">
+                  <!-- Case ID, Source, Target, Alert Amount, Risk Level -->
+                </div>
+
+                <div class="report-section-block">
+                  <h4 class="report-block-title">Key Findings Summary</h4>
+                  <div id="outcomeKeyFindings" class="key-findings-content"></div>
+                </div>
+
+                <div class="report-section-block">
+                  <h4 class="report-block-title">Recommended Next Action</h4>
+                  <div id="outcomeNextActions" class="next-actions-content">
+                    <p class="helper">รอผลการตรวจสอบด้วย AI หรือทบทวนตามแนวปฏิบัติธนาคาร</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="outcome-card-footer">
+                <button class="btn primary btn-sm" id="btnDownloadReportCard">
+                  ↓ ดาวน์โหลดรายงาน (.txt)
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Cross-case links preserved for complete context -->
+          <section class="panel outcome-cross-cases-panel" id="outcomeCrossCasesPanel">
+            <div class="section-head">
+              <h3>Cross-Case Connections</h3>
+              <span class="helper">เคสในอดีตที่มีบัญชีหรือเครือข่ายเชื่อมโยง</span>
+            </div>
+            <div id="crossCases"></div>
+          </section>
+
+          <!-- Hidden elements preserved for compatibility with existing tests/scripts -->
+          <div id="evidenceList" hidden></div>
+          <div id="aiResult" hidden></div>
+          <span id="awsStatus" hidden></span>
+        </section>
+
+      </main>
+
+      <footer>
+        MuleTrace AI · Financial Investigation Platform · Human Review Required
+      </footer>
+    </div>
+  </div>
+
+
+  <script>
+    // Keep the language switch inside
+    // the right-side header actions group.
+    document.addEventListener("DOMContentLoaded", () => {
+      const headerActions =
+        document.querySelector(".header-actions");
+
+      const languageSwitch =
+        document.querySelector(".language-switch");
+
+      if (headerActions && languageSwitch) {
+        headerActions.prepend(languageSwitch);
+      }
+    });
+  </script>
+
+</body>
+</html>
